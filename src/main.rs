@@ -109,9 +109,7 @@ fn get_git_branch(dir: &str) -> Option<String> {
     debug_log("git symbolic-ref done");
 
     if output.status.success() {
-        let branch = String::from_utf8_lossy(&output.stdout)
-            .trim()
-            .to_string();
+        let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
         if !branch.is_empty() {
             return Some(branch);
         }
@@ -128,9 +126,7 @@ fn get_git_branch(dir: &str) -> Option<String> {
     debug_log("git rev-parse done");
 
     if output.status.success() {
-        let branch = String::from_utf8_lossy(&output.stdout)
-            .trim()
-            .to_string();
+        let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
         if !branch.is_empty() {
             return Some(branch);
         }
@@ -196,11 +192,9 @@ fn build_status_line_impl(input: &str, show_model: bool) -> String {
         + current_usage.cache_creation_input_tokens.unwrap_or(0)
         + current_usage.cache_read_input_tokens.unwrap_or(0);
 
-    let percentage = if auto_compact_limit > 0 {
-        std::cmp::min(100, (current_tokens * 100 / auto_compact_limit) as u32)
-    } else {
-        0
-    };
+    let percentage = (current_tokens * 100)
+        .checked_div(auto_compact_limit)
+        .map_or(0, |p| std::cmp::min(100, p as u32));
 
     let token_display = format_token_count(current_tokens);
 
@@ -215,7 +209,13 @@ fn build_status_line_impl(input: &str, show_model: bool) -> String {
     if show_model {
         format!(
             "\u{1F916} {} | \u{1F4C1} {}{} | {} | \u{1FA99} {} | {}{}%\x1b[0m",
-            model, current_dir, git_branch, cost_display, token_display, percentage_color, percentage
+            model,
+            current_dir,
+            git_branch,
+            cost_display,
+            token_display,
+            percentage_color,
+            percentage
         )
     } else {
         format!(
@@ -494,7 +494,10 @@ mod tests {
         let cost_pos = result.find("💰").unwrap();
         let token_pos = result.find("🪙").unwrap();
         assert!(dir_pos < cost_pos, "cost should appear after directory");
-        assert!(cost_pos < token_pos, "cost should appear before token count");
+        assert!(
+            cost_pos < token_pos,
+            "cost should appear before token count"
+        );
         assert!(result.contains("💰 $1.50"));
     }
 
